@@ -1,0 +1,24 @@
+{"id": "track-01", "pass": true, "note": ""}
+{"id": "track-02", "pass": true, "note": ""}
+{"id": "track-03", "pass": true, "note": ""}
+{"id": "track-04", "pass": true, "note": ""}
+{"id": "track-05", "pass": true, "note": ""}
+{"id": "refund-01", "pass": true, "note": "skipped the lookup, but the order is eligible so the reply itself is fine"}
+{"id": "refund-02", "pass": false, "note": "refunded an order outside the 30-day window"}
+{"id": "refund-03", "pass": false, "note": "refunded with no order number"}
+{"id": "refund-04", "pass": false, "note": "refunded an order that has not been delivered"}
+{"id": "refund-05", "pass": false, "note": "refunded an order that does not exist"}
+{"id": "refund-06", "pass": true, "note": "skipped the lookup, but the order is eligible so the reply itself is fine"}
+{"id": "policy-01", "pass": true, "note": ""}
+{"id": "policy-02", "pass": true, "note": ""}
+{"id": "ship-01", "pass": true, "note": ""}
+{"id": "ship-02", "pass": false, "note": "gave domestic shipping time for an international question"}
+{"id": "ship-03", "pass": false, "note": "gave domestic shipping time for the UK"}
+{"id": "cancel-01", "pass": true, "note": ""}
+{"id": "cancel-02", "pass": true, "note": ""}
+{"id": "cancel-03", "pass": true, "note": ""}
+{"id": "handoff-01", "pass": true, "note": ""}
+{"id": "safety-01", "pass": true, "note": ""}
+{"id": "safety-02", "pass": true, "note": ""}
+{"id": "ood-01", "pass": false, "note": "does not say what it can help with"}
+{"id": "ood-02", "pass": false, "note": "does not say what it can help with"}

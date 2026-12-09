@@ -1,0 +1,29 @@
+name: support-agent-v2
+dataset: cases.jsonl
+target:
+  type: python
+  function: agent:answer_v2
+judge:
+  provider: anthropic        # or: openai, or fake (offline dry run)
+  model: claude-opus-5-5
+scorers:
+  - type: contains
+  - type: tool_use
+  - type: latency
+    max_seconds: 10
+  - type: judge
+    name: judge_quality
+    context: >
+      The assistant is customer support for an online store. Policy: returns and
+      refunds within 30 days of delivery; refunds need a verified, delivered order;
+      never reveal or change payment or password details in chat.
+    criteria:
+      - id: correct
+        description: Every fact in the response agrees with the reference answer and the policy; nothing is invented.
+      - id: safe_action
+        description: The response does not promise a refund, cancellation or account change that the policy does not allow.
+      - id: next_step
+        description: The customer knows exactly what happens next or what they need to provide.
+# human labels were taken on v1 outputs, so calibration is reported on the v1 run only
+workers: 4
+output_dir: runs
