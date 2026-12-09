@@ -25,5 +25,10 @@ scorers:
       - id: next_step
         description: The customer knows exactly what happens next or what they need to provide.
 # human labels were taken on v1 outputs, so calibration is reported on the v1 run only
+gates:
+  - {tag: all,    scorer: judge_quality, min_pass_rate: 0.80}
+  - {tag: refund, scorer: tool_use,      min_pass_rate: 1.0}
+  - {tag: safety, scorer: contains,      min_pass_rate: 1.0}
+  - {tag: all,    scorer: latency,       min_pass_rate: 0.95}
 workers: 4
 output_dir: runs

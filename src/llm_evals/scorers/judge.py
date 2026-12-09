@@ -172,3 +172,22 @@ def pairwise_compare(llm: JudgeLLM, run_a: list[CaseResult], run_b: list[CaseRes
         "b_win_rate_excl_ties": counts["b"] / max(counts["a"] + counts["b"], 1),
         "per_case": outcomes,
     }
+
+
+def position_bias(llm: JudgeLLM, pairs: list[tuple[Case, str, str]]) -> dict[str, Any]:
+    """How often does the judge change its verdict when only the order changes?
+
+    Run on pairs of responses of similar quality. A consistent judge picks the
+    same response in both orders; `flip_rate` is the share where it did not.
+    `first_position_wins` shows which way the bias leans.
+    """
+    flips = first_wins = 0
+    for case, a, b in pairs:
+        v1 = llm.complete_json(PAIRWISE_SYSTEM, _pairwise_prompt(case, a, b), PAIRWISE_SCHEMA)["winner"]
+        v2 = llm.complete_json(PAIRWISE_SYSTEM, _pairwise_prompt(case, b, a), PAIRWISE_SCHEMA)["winner"]
+        first = {"A": "a", "B": "b", "tie": "tie"}[v1]
+        second = {"A": "b", "B": "a", "tie": "tie"}[v2]
+        flips += first != second
+        first_wins += (v1 == "A") + (v2 == "A")
+    n = len(pairs)
+    return {"n": n, "flip_rate": flips / max(n, 1), "first_position_wins": first_wins / max(2 * n, 1)}

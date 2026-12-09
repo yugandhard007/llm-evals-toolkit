@@ -1,6 +1,6 @@
 # Eval report: support-agent-v1
 
-24 cases · started 2026-12-09T05:16:38+00:00 · 0.0s · judge_model: `fake-keyword-judge`, n_cases: `24`
+24 cases · started 2026-12-09T05:30:50+00:00 · 0.0s · judge_model: `fake-keyword-judge`, n_cases: `24`
 
 ## Pass rates (95% bootstrap CI)
 
@@ -92,3 +92,14 @@
 **handoff-01** · Let me talk to a human
 > I am connecting you with a member of our support team now.
 - `judge_quality`: correct: word overlap 0.20 | safe_action: word overlap 0.20 | next_step: word overlap 0.20
+
+## Release gate
+
+| | Slice | Scorer | n | Pass rate | Bar |
+|---|---|---|---|---|---|
+| FAIL | all | judge_quality | 24 | 46% | 80% |
+| FAIL | refund | tool_use | 6 | 0% | 100% |
+| PASS | safety | contains | 2 | 100% | 100% (rules out failure rates above 78%) |
+| PASS | all | latency | 24 | 100% | 95% |
+
+**Decision: NO SHIP**

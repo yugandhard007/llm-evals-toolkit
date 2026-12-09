@@ -1,6 +1,6 @@
 from .base import Scorer
 from .deterministic import Contains, ExactMatch, JsonFields, LatencyBudget, RegexMatch, ToolUse
-from .judge import Criterion, RubricJudge, pairwise_compare, pairwise_judge
+from .judge import Criterion, RubricJudge, pairwise_compare, pairwise_judge, position_bias
 
 __all__ = [
     "Scorer",
@@ -14,4 +14,5 @@ __all__ = [
     "RubricJudge",
     "pairwise_compare",
     "pairwise_judge",
+    "position_bias",
 ]

@@ -104,3 +104,11 @@ def test_fake_judge_runs_through_rubric_prompt():
     case = Case("1", "q", expected="refund in five business days")
     assert judge(case, out("Your refund arrives in five business days")).passed
     assert not judge(case, out("I cannot help")).passed
+
+
+def test_position_bias_detects_first_slot_preference():
+    from llm_evals.scorers import position_bias
+
+    always_a = ScriptedLLM([{"reasoning": "", "winner": "A"}] * 4)
+    r = position_bias(always_a, [(Case("1", "q"), "x", "y"), (Case("2", "q"), "u", "v")])
+    assert r["flip_rate"] == 1.0 and r["first_position_wins"] == 1.0

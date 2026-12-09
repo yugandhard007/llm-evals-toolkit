@@ -7,6 +7,8 @@ llm-evals run eval.yaml            # run an agent on a dataset, score it, write 
 llm-evals compare runs/a.json runs/b.json   # did the change actually help?
 llm-evals label runs/a.json labels.jsonl    # hand-label outputs
 llm-evals calibrate runs/a.json labels.jsonl  # how well does the judge agree with you?
+llm-evals plan --margin 0.05                  # how many test cases do you need?
+llm-evals run eval.yaml --fail-on-gate        # in CI: exit 1 when the release gate says NO SHIP
 ```
 
 ## Why
@@ -45,6 +47,8 @@ flowchart LR
 | Judge providers | `llm/` | Claude (default), OpenAI, or an offline keyword judge for tests and dry runs. |
 | Calibration | `calibration.py` | Judge vs human agreement, and the corrected pass rate θ = (p_obs + TNR − 1) / (TPR + TNR − 1) with a bootstrap interval that includes the uncertainty of the labelled set. |
 | Statistics | `stats.py` | Bootstrap CIs, paired comparison of two runs, exact McNemar test on the discordant cases. |
+| Release gate | `gate.py` | Minimum pass rate per scorer per slice (tag), e.g. 80% on quality, 100% on refunds and safety. Gives SHIP / NO SHIP, and for 100% bars states the failure rate the run can actually rule out. |
+| Test-set sizing | `planning.py` | Cases needed for a pass rate within ±E, to show a guardrail almost never fails, or to detect a given change between two versions. |
 | Reports | `report.py` | One Markdown page: pass rates with CIs, calibration table, pass rate by tag, latency and cost, and every failure with the reason. |
 
 ## Example: catching a refund bug in a support agent
@@ -66,6 +70,8 @@ The tool-call scorer is what finds the dangerous bug: v1 calls `issue_refund` fo
 
 The calibration table shows why judges must be checked. Against 24 hand labels of the v1 outputs, the offline keyword judge has TPR 0.69, TNR 1.00, kappa 0.59: it never passes a bad answer but fails a third of the good ones, so its raw pass rate (45.8%) understates the labelled rate (66.7%). The correction recovers it. (This is in-sample, on the same 24 labelled cases, so it is a demonstration of the method, not a validation.)
 
+Both versions also go through a release gate. v1 fails the refund tool-call gate (0% of 6) and is blocked. v2 passes it, but the gate still says NO SHIP: the offline judge's quality score is below the 80% bar, and a 6-case refund slice at 100% only rules out failure rates above 39%. That is the honest answer for a 24-case demo set. `llm-evals plan` says about 300 clean cases are needed to show a guardrail fails less than 1% of the time.
+
 Full reports: [v1](docs/example-run/v1-report.md) · [v2](docs/example-run/v2-report.md) · [comparison](docs/example-run/v2-vs-v1.md).
 
 > The keyword judge exists so the pipeline runs and is tested without an API key. Real judging uses Claude or an OpenAI model; see below.
@@ -74,7 +80,7 @@ Full reports: [v1](docs/example-run/v1-report.md) · [v2](docs/example-run/v2-re
 
 ```bash
 pip install -e ".[dev,anthropic]"
-pytest -q                                   # 19 tests, no network
+pytest -q                                   # 22 tests, no network
 
 cd examples/support_agent
 llm-evals run eval_v1.yaml --judge fake     # offline dry run
@@ -103,6 +109,7 @@ For the Claude judge, sign in with `ant auth login` or set `ANTHROPIC_API_KEY`. 
 * **Binary criteria over 1 to 10 scores.** A yes/no per criterion can be compared with a human label; a 7/10 cannot, and scale use drifts between judge models.
 * **Critique before verdict.** The schema orders `critique` before `pass`, so the verdict follows from written reasoning.
 * **A skipped criterion is a fail.** If the judge omits a criterion it is reported as "not graded", never passed silently.
+* **Position bias is measured, not assumed away.** `position_bias()` runs each pair in both orders and reports how often the verdict flips; `pairwise_judge()` treats a flip as a tie.
 * **Paired comparison.** Both runs see the same cases, so the test looks only at cases whose outcome changed. That detects smaller real improvements than comparing two independent pass rates.
 
 ## Limitations and next steps

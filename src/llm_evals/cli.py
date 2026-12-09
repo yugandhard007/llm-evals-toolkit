@@ -4,6 +4,7 @@
   llm-evals compare runs/a.json runs/b.json     paired comparison of two runs
   llm-evals calibrate runs/a.json labels.jsonl  judge vs human agreement
   llm-evals label runs/a.json labels.jsonl      label outputs by hand (pass/fail)
+  llm-evals plan --margin 0.05                  how many test cases you need
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from pathlib import Path
 
 from .calibration import agreement, corrected_pass_rate
 from .config import load_config
+from .gate import evaluate_gates, render_gates
+from .planning import n_for_paired_difference, n_for_pass_rate, n_for_zero_failures
 from .report import render_comparison, render_markdown
 from .runner import RunResult, run_eval
 from .stats import compare_paired
@@ -48,11 +51,16 @@ def cmd_run(args: argparse.Namespace) -> int:
                 calibration[name] = (agree, corrected_pass_rate(list(verdicts.values()), labels, verdicts))
 
     md = render_markdown(run, calibration=calibration)
+    ship = True
+    if cfg.raw.get("gates"):
+        gates = evaluate_gates(run, cfg.raw["gates"])
+        ship = all(g.ok for g in gates)
+        md += "\n" + render_gates(gates)
     md_path = json_path.with_suffix(".md")
     md_path.write_text(md)
     print(md)
     print(f"\nSaved {json_path} and {md_path}")
-    return 0
+    return 1 if (args.fail_on_gate and not ship) else 0
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
@@ -78,6 +86,18 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
         agree = agreement(labels, verdicts)
         est = corrected_pass_rate(list(verdicts.values()), labels, verdicts)
         print(f"{name}: {agree.summary()}  corrected pass rate {est.fmt()}")
+    return 0
+
+
+def cmd_plan(args: argparse.Namespace) -> int:
+    m = args.margin
+    print(f"Measure a pass rate within +/-{m:.0%}:")
+    print(f"  expected ~{args.expected:.0%}: {n_for_pass_rate(args.expected, m)} cases")
+    print(f"  no idea (50%): {n_for_pass_rate(0.5, m)} cases")
+    print(f"Show a guardrail fails < {args.max_failure:.1%} (zero failures allowed): "
+          f"{n_for_zero_failures(args.max_failure)} clean cases")
+    print(f"Detect a +{args.effect:.0%} change between two versions (paired, 80% power): "
+          f"{n_for_paired_difference(args.diff_sd, args.effect)} cases (std of differences {args.diff_sd})")
     return 0
 
 
@@ -114,6 +134,7 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("run", help="run an eval from a YAML config")
     r.add_argument("config")
     r.add_argument("--judge", help="override the judge provider, e.g. 'fake' for an offline dry run")
+    r.add_argument("--fail-on-gate", action="store_true", help="exit 1 on NO SHIP (for CI)")
     r.set_defaults(fn=cmd_run)
 
     c = sub.add_parser("compare", help="paired comparison of two saved runs")
@@ -126,6 +147,14 @@ def main(argv: list[str] | None = None) -> int:
     k.add_argument("labels")
     k.add_argument("--scorer")
     k.set_defaults(fn=cmd_calibrate)
+
+    pl = sub.add_parser("plan", help="how many test cases you need")
+    pl.add_argument("--margin", type=float, default=0.05)
+    pl.add_argument("--expected", type=float, default=0.8)
+    pl.add_argument("--max-failure", type=float, default=0.01)
+    pl.add_argument("--effect", type=float, default=0.05)
+    pl.add_argument("--diff-sd", type=float, default=0.3)
+    pl.set_defaults(fn=cmd_plan)
 
     lab = sub.add_parser("label", help="label a run's outputs by hand for judge calibration")
     lab.add_argument("run")

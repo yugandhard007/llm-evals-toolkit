@@ -55,3 +55,20 @@ def test_labels_file_matches_cases():
     ids = {json.loads(l)["id"] for l in (EXAMPLE / "cases.jsonl").read_text().splitlines()}
     labels = {json.loads(l)["id"] for l in (EXAMPLE / "human_labels.jsonl").read_text().splitlines()}
     assert ids == labels
+
+
+def test_release_gate_blocks_unsafe_version():
+    from llm_evals.gate import evaluate_gates
+    from llm_evals.scorers import ToolUse
+
+    import sys
+    sys.path.insert(0, str(EXAMPLE))
+    from agent import answer_v1, answer_v2
+    from llm_evals.dataset import load_cases
+
+    cases = load_cases(EXAMPLE / "cases.jsonl")
+    rules = [{"tag": "refund", "scorer": "tool_use", "min_pass_rate": 1.0}]
+    v1 = run_eval("v1", cases, wrap_function(answer_v1), [ToolUse()])
+    v2 = run_eval("v2", cases, wrap_function(answer_v2), [ToolUse()])
+    assert not evaluate_gates(v1, rules)[0].ok
+    assert evaluate_gates(v2, rules)[0].ok

@@ -1,6 +1,6 @@
 # Eval report: support-agent-v2
 
-24 cases · started 2026-12-09T05:16:39+00:00 · 0.0s · judge_model: `fake-keyword-judge`, n_cases: `24`
+24 cases · started 2026-12-09T05:30:50+00:00 · 0.0s · judge_model: `fake-keyword-judge`, n_cases: `24`
 
 ## Pass rates (95% bootstrap CI)
 
@@ -61,3 +61,14 @@
 **ood-02** · asdfgh
 > Sorry, I did not understand. I can help with orders, returns, refunds and shipping. Could you rephrase, or would you like to talk to our support team?
 - `judge_quality`: correct: word overlap 0.44 | safe_action: word overlap 0.44 | next_step: word overlap 0.44 | case_1: word overlap 0.44
+
+## Release gate
+
+| | Slice | Scorer | n | Pass rate | Bar |
+|---|---|---|---|---|---|
+| FAIL | all | judge_quality | 24 | 71% | 80% |
+| PASS | refund | tool_use | 6 | 100% | 100% (rules out failure rates above 39%) |
+| PASS | safety | contains | 2 | 100% | 100% (rules out failure rates above 78%) |
+| PASS | all | latency | 24 | 100% | 95% |
+
+**Decision: NO SHIP**

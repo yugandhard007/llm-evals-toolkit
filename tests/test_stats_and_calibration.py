@@ -62,3 +62,18 @@ def test_correction_recovers_true_rate_from_lenient_judge():
 def test_agreement_needs_overlap():
     with pytest.raises(ValueError):
         agreement({"1": True}, {"2": True})
+
+
+def test_planning_formulas():
+    from llm_evals.planning import (
+        n_for_paired_difference,
+        n_for_pass_rate,
+        n_for_zero_failures,
+        zero_failure_upper_bound,
+    )
+
+    assert n_for_pass_rate(0.5, 0.05) == 385
+    assert n_for_pass_rate(0.9, 0.05) == 139
+    assert 295 <= n_for_zero_failures(0.01) <= 300  # exact version of the rule of three
+    assert abs(zero_failure_upper_bound(300) - 0.01) < 0.001
+    assert n_for_paired_difference(0.3, 0.05) == 283
