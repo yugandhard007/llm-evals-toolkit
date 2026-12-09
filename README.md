@@ -46,7 +46,7 @@ flowchart LR
 | LLM judge | `scorers/judge.py` | Binary pass/fail per criterion with a written critique before each verdict, graded against the reference answer. Pairwise mode runs both orders and calls disagreements a tie, removing position bias. Structured output, so the verdict always parses. |
 | Judge providers | `llm/` | Claude (default), OpenAI, or an offline keyword judge for tests and dry runs. |
 | Calibration | `calibration.py` | Judge vs human agreement, and the corrected pass rate θ = (p_obs + TNR − 1) / (TPR + TNR − 1) with a bootstrap interval that includes the uncertainty of the labelled set. |
-| Statistics | `stats.py` | Bootstrap CIs, paired comparison of two runs, exact McNemar test on the discordant cases. |
+| Statistics | `stats.py` | Bootstrap CIs, paired comparison of two runs, exact McNemar test on the discordant cases, two-proportion z-test for pilots. |
 | Release gate | `gate.py` | Minimum pass rate per scorer per slice (tag), e.g. 80% on quality, 100% on refunds and safety. Gives SHIP / NO SHIP, and for 100% bars states the failure rate the run can actually rule out. |
 | Test-set sizing | `planning.py` | Cases needed for a pass rate within ±E, to show a guardrail almost never fails, or to detect a given change between two versions. |
 | Reports | `report.py` | One Markdown page: pass rates with CIs, calibration table, pass rate by tag, latency and cost, and every failure with the reason. |
@@ -72,6 +72,8 @@ The calibration table shows why judges must be checked. Against 24 hand labels o
 
 Both versions also go through a release gate. v1 fails the refund tool-call gate (0% of 6) and is blocked. v2 passes it, but the gate still says NO SHIP: the offline judge's quality score is below the 80% bar, and a 6-case refund slice at 100% only rules out failure rates above 39%. That is the honest answer for a 24-case demo set. `llm-evals plan` says about 300 clean cases are needed to show a guardrail fails less than 1% of the time.
 
+The full plan behind this example (scope and guardrails, error taxonomy from reading the v1 responses, metrics, test-set sizing, pilot and monitoring) is in [docs/eval-plan-support-agent.md](docs/eval-plan-support-agent.md).
+
 Full reports: [v1](docs/example-run/v1-report.md) · [v2](docs/example-run/v2-report.md) · [comparison](docs/example-run/v2-vs-v1.md).
 
 > The keyword judge exists so the pipeline runs and is tested without an API key. Real judging uses Claude or an OpenAI model; see below.
@@ -80,7 +82,7 @@ Full reports: [v1](docs/example-run/v1-report.md) · [v2](docs/example-run/v2-re
 
 ```bash
 pip install -e ".[dev,anthropic]"
-pytest -q                                   # 22 tests, no network
+pytest -q                                   # 23 tests, no network
 
 cd examples/support_agent
 llm-evals run eval_v1.yaml --judge fake     # offline dry run

@@ -80,3 +80,17 @@ def compare_paired(passed_a: list[bool], passed_b: list[bool], seed: int = 0) ->
         b_only=b_only,
         p_value=mcnemar_exact(a_only, b_only),
     )
+
+
+def two_proportion_z(successes_a: int, n_a: int, successes_b: int, n_b: int) -> tuple[float, float]:
+    """Two-sided z-test for a difference in success rates between two
+    independent groups (e.g. a pilot's control and treatment). Returns (z, p).
+    Use compare_paired instead when both versions ran on the same cases."""
+    from statistics import NormalDist
+
+    p_pool = (successes_a + successes_b) / (n_a + n_b)
+    se = (p_pool * (1 - p_pool) * (1 / n_a + 1 / n_b)) ** 0.5
+    if se == 0:
+        return 0.0, 1.0
+    z = (successes_b / n_b - successes_a / n_a) / se
+    return z, 2 * (1 - NormalDist().cdf(abs(z)))

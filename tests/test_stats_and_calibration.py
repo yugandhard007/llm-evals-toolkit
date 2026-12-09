@@ -77,3 +77,10 @@ def test_planning_formulas():
     assert 295 <= n_for_zero_failures(0.01) <= 300  # exact version of the rule of three
     assert abs(zero_failure_upper_bound(300) - 0.01) < 0.001
     assert n_for_paired_difference(0.3, 0.05) == 283
+
+
+def test_two_proportion_z_pilot_example():
+    from llm_evals.stats import two_proportion_z
+
+    z, p = two_proportion_z(50, 100, 58, 100)
+    assert abs(z - 1.135) < 0.01 and abs(p - 0.256) < 0.01  # 8 points on 100 each is not significant
