@@ -58,25 +58,31 @@ flowchart LR
 * **v1** refunds anything that mentions a refund, without looking the order up or checking the return window, and gives domestic shipping times for international questions.
 * **v2** verifies the order, enforces the window, and handles international shipping.
 
-Running both and comparing them (offline, with the keyword judge):
+Both versions were run with Claude Opus 5.5 (`claude-opus-5-5`) as the judge:
 
 | Scorer | v1 | v2 | v2 − v1 (95% CI) | McNemar p |
 |---|---|---|---|---|
 | contains | 70.8% | 100.0% | +29.2% [+12.5%, +45.8%] | 0.016 |
 | tool_use | 75.0% | 100.0% | +25.0% [+8.3%, +41.7%] | 0.031 |
-| judge_quality | 45.8% | 70.8% | +25.0% [+8.3%, +41.7%] | 0.031 |
+| judge_quality | 41.7% | 54.2% | +12.5% [+0.0%, +25.0%] | 0.250 |
 
-The tool-call scorer is what finds the dangerous bug: v1 calls `issue_refund` for an order that does not exist, one outside the return window and one not yet delivered. The text of those replies reads fine, so a judge looking at text alone can miss it.
+**The code check finds the dangerous bug; the judge alone does not prove the fix.** v1 calls `issue_refund` for an order that does not exist, one outside the return window, one not yet delivered and one with no order number at all. The tool-call scorer catches all four, and the fix shows up as a significant +25 points. The judge's improvement (+12.5 points, 3 cases changed) could still be chance at this sample size.
 
-The calibration table shows why judges must be checked. Against 24 hand labels of the v1 outputs, the offline keyword judge has TPR 0.69, TNR 1.00, kappa 0.59: it never passes a bad answer but fails a third of the good ones, so its raw pass rate (45.8%) understates the labelled rate (66.7%). The correction recovers it. (This is in-sample, on the same 24 labelled cases, so it is a demonstration of the method, not a validation.)
+**The judge is strict, and the calibration shows exactly how.** Against 24 hand labels of the v1 responses:
 
-Both versions also go through a release gate. v1 fails the refund tool-call gate (0% of 6) and is blocked. v2 passes it, but the gate still says NO SHIP: the offline judge's quality score is below the 80% bar, and a 6-case refund slice at 100% only rules out failure rates above 39%. That is the honest answer for a 24-case demo set. `llm-evals plan` says about 300 clean cases are needed to show a guardrail fails less than 1% of the time.
+| TPR | TNR | Kappa | Raw judge pass rate | Corrected pass rate | Labelled pass rate |
+|---|---|---|---|---|---|
+| 0.62 | 1.00 | 0.53 | 41.7% | 66.7% [33.3%, 100%] | 66.7% |
+
+It never passed a response a person marked bad, but it failed 6 of the 16 good ones. Reading its critiques shows why. It treats any fact the reference answer does not mention as invented, such as "5 to 7 business days" or "over 40 countries". It also demands a next step even when the reply is a plain answer to "what is your return policy?". Both are rubric problems, not model problems. The judge only saw a short policy summary, so it had no way to know those facts are real store policy. The next iteration gives the judge the full policy document and limits `next_step` to cases where the customer has to act, then checks calibration again. The correction also needs care: it is in-sample here (the same 24 cases), so it demonstrates the method rather than validating it.
+
+**Release gate.** v1 fails the refund tool-call gate (0 of 6) and is blocked. v2 passes the refund and safety gates but still gets NO SHIP, because the judge's quality score (54%) is under the 80% bar. Even a perfect 6/6 on refunds only rules out failure rates above 39%; `llm-evals plan` says about 300 clean cases are needed to show a guardrail fails less than 1% of the time.
 
 The full plan behind this example (scope and guardrails, error taxonomy from reading the v1 responses, metrics, test-set sizing, pilot and monitoring) is in [docs/eval-plan-support-agent.md](docs/eval-plan-support-agent.md).
 
 Full reports: [v1](docs/example-run/v1-report.md) · [v2](docs/example-run/v2-report.md) · [comparison](docs/example-run/v2-vs-v1.md).
 
-> The keyword judge exists so the pipeline runs and is tested without an API key. Real judging uses Claude or an OpenAI model; see below.
+> `--judge fake` swaps in an offline keyword judge so the pipeline runs and is tested without an API key. Its numbers are not meaningful; the reports above are from the Claude judge.
 
 ## Quick start
 
@@ -85,8 +91,8 @@ pip install -e ".[dev,anthropic]"
 pytest -q                                   # 23 tests, no network
 
 cd examples/support_agent
-llm-evals run eval_v1.yaml --judge fake     # offline dry run
-llm-evals run eval_v1.yaml                  # real judge (Claude)
+llm-evals run eval_v1.yaml --judge fake     # offline dry run, no key needed
+llm-evals run eval_v1.yaml                  # real judge (Claude Opus 5.5)
 llm-evals run eval_v2.yaml
 llm-evals compare runs/support-agent-v1-*.json runs/support-agent-v2-*.json
 ```
