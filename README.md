@@ -2,6 +2,10 @@
 
 A small, dependency-light harness for testing LLM agents the way you test software: a fixed set of cases, code checks wherever a rule can decide, an LLM judge for what a rule cannot, a check on how far that judge can be trusted, and confidence intervals so a "+5%" is not mistaken for progress.
 
+![Demo: v1 vs v2 eval runs, A/B comparison and judge calibration on a support agent](docs/demo.gif)
+
+[Watch the full demo video (MP4)](docs/demo.mp4) · V1 vs v2 eval runs, A/B comparison and judge calibration on a support agent.
+
 ```
 llm-evals run eval.yaml            # run an agent on a dataset, score it, write a report
 llm-evals compare runs/a.json runs/b.json   # did the change actually help?
