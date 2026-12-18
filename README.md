@@ -57,7 +57,23 @@ flowchart LR
 | Test-set sizing | `planning.py` | Cases needed for a pass rate within ±E, to show a guardrail almost never fails, or to detect a given change between two versions. |
 | Reports | `report.py` | One Markdown page: pass rates with CIs, calibration table, pass rate by tag, latency and cost, and every failure with the reason. |
 
-## Example: catching a refund bug in a support agent
+## Why 24 passing tool checks still blocked the release
+
+The demo uses two scripted store agents and a separate LLM judge. After the fix, v2 passed all 24 tool checks. Only 13 of 24 cases passed every check. The judge-quality rate of 54.2% missed the 80% threshold, so the full evaluation returned **NO SHIP**. [Inspect the saved report](docs/example-run/v2-report.md).
+
+### Reproduce the tool decision offline
+
+Run from the repository root after installing the package. These commands need no keys. They exercise only the tool gate. They do not rerun the model judge or deploy anything.
+
+```bash
+python examples/support_agent/check_candidate.py v1  # exit 1, 18/24 tool checks
+python examples/support_agent/check_candidate.py v2  # exit 0, 24/24 tool checks
+```
+
+[The CI test](tests/test_runner_cli.py) checks the process exit codes and decisions. A tool-only pass is necessary but insufficient for the full quality decision.
+
+### Four invalid refund calls
+
 
 `examples/support_agent/` holds a small customer-support agent for an imaginary store (order tracking, refunds within a 30-day window, cancellations, shipping, safety refusals) and 24 test cases across 9 tags.
 

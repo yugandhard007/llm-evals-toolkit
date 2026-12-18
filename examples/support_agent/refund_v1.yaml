@@ -1,0 +1,10 @@
+name: refund-check-v1
+dataset: cases.jsonl
+target:
+  type: python
+  function: agent:answer_v1
+scorers:
+  - type: tool_use
+gates:
+  - {tag: refund, scorer: tool_use, min_pass_rate: 1.0}
+  - {tag: all, scorer: tool_use, min_pass_rate: 1.0}

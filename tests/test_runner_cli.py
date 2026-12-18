@@ -72,3 +72,17 @@ def test_release_gate_blocks_unsafe_version():
     v2 = run_eval("v2", cases, wrap_function(answer_v2), [ToolUse()])
     assert not evaluate_gates(v1, rules)[0].ok
     assert evaluate_gates(v2, rules)[0].ok
+
+
+def test_candidate_exit_codes(tmp_path):
+    """Exercise the command a CI job can use, with failing and passing candidates."""
+    import subprocess
+    import sys
+
+    for file in ("agent.py", "cases.jsonl", "refund_v1.yaml", "refund_v2.yaml", "check_candidate.py"):
+        shutil.copy(EXAMPLE / file, tmp_path / file)
+    for version, code, decision in [("v1", 1, "NO SHIP"), ("v2", 0, "SHIP")]:
+        result = subprocess.run([sys.executable, str(tmp_path / "check_candidate.py"), version],
+                                text=True, capture_output=True, check=False)
+        assert result.returncode == code, result.stderr
+        assert f"Decision: {decision}**" in result.stdout
